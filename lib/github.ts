@@ -1,8 +1,12 @@
 import { Octokit } from "@octokit/rest";
 import { createHmac, timingSafeEqual } from "crypto";
+import { decryptGitHubToken } from "@/lib/token-encryption";
 
-export const github = (token: string) => new Octokit({ auth: token });
-
+export const github = (encryptedToken: string) =>
+  new Octokit({
+    auth: decryptGitHubToken(encryptedToken),
+  });
+  
 /** Verifies the X-Hub-Signature-256 header GitHub attaches to every webhook. */
 export function verifyWebhook(rawBody: string, signature: string | null) {
   if (!signature) return false;

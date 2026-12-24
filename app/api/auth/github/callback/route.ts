@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/session";
+import { encryptGitHubToken } from "@/lib/token-encryption";
 
 export async function GET(req: NextRequest) {
   const home = process.env.APP_URL!;
@@ -29,11 +30,23 @@ export async function GET(req: NextRequest) {
   ).json();
 
   // 3. create or update the user, then start a session
+  const encryptedAccessToken = encryptGitHubToken(access_token);
+
   const user = await db.user.upsert({
     where: { githubId: profile.id },
-    create: { githubId: profile.id, login: profile.login, avatarUrl: profile.avatar_url, accessToken: access_token },
-    update: { login: profile.login, avatarUrl: profile.avatar_url, accessToken: access_token },
-  });
+    create: {
+      githubId: profile.id,
+      login: profile.login,
+      avatarUrl: profile.avatar_url,
+      accessToken: encryptedAccessToken,
+  },
+  update: {
+    login: profile.login,
+    avatarUrl: profile.avatar_url,
+    accessToken: encryptedAccessToken,
+  },
+});
+
   await createSession(user.id);
 
   const res = NextResponse.redirect(`${home}/dashboard`);
