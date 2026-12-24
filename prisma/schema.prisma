@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum IndexStatus {
+  PENDING
+  INDEXING
+  READY
+  FAILED
+}
+
+enum ReviewStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  githubId     Int          @unique
+  login        String
+  avatarUrl    String?
+  accessToken  String
+  createdAt    DateTime     @default(now())
+  repositories Repository[]
+}
+
+model Repository {
+  id            String      @id @default(cuid())
+  githubId      Int         @unique
+  owner         String
+  name          String
+  fullName      String
+  defaultBranch String
+  webhookId     Int?
+  indexStatus   IndexStatus @default(PENDING)
+  filesIndexed  Int         @default(0)
+  createdAt     DateTime    @default(now())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews       Review[]
+}
+
+model Review {
+  id           String       @id @default(cuid())
+  prNumber     Int
+  prTitle      String
+  prUrl        String
+  status       ReviewStatus @default(PENDING)
+  body         String?      @db.Text
+  error        String?
+  commentUrl   String?
+  createdAt    DateTime     @default(now())
+  completedAt  DateTime?
+  repositoryId String
+  repository   Repository   @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId, createdAt])
+}
